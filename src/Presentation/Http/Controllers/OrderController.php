@@ -1,0 +1,66 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Orderflow\Presentation\Http\Controllers;
+
+use Illuminate\Http\JsonResponse;
+use Orderflow\Application\Order\CancelOrder;
+use Orderflow\Application\Order\CancelOrderHandler;
+use Orderflow\Application\Order\ConfirmOrderPayment;
+use Orderflow\Application\Order\ConfirmOrderPaymentHandler;
+use Orderflow\Application\Order\PlaceOrder;
+use Orderflow\Application\Order\PlaceOrderHandler;
+use Orderflow\Application\Order\Query\GetOrderDetails;
+use Orderflow\Application\Shipping\Query\GetShipmentForOrder;
+use Orderflow\Presentation\Http\Requests\CancelOrderRequest;
+use Orderflow\Presentation\Http\Requests\PayOrderRequest;
+use Orderflow\Presentation\Http\Requests\PlaceOrderRequest;
+
+final class OrderController
+{
+    public function store(PlaceOrderRequest $request, PlaceOrderHandler $handler): JsonResponse
+    {
+        $orderId = $handler(new PlaceOrder(
+            $request->string('customer_email')->value(),
+            $request->string('address.line1')->value(),
+            $request->string('address.city')->value(),
+            $request->string('address.country')->upper()->value(),
+            $request->string('currency')->upper()->value(),
+            array_map(
+                static fn (array $line): array => [
+                    'sku' => (string) $line['sku'],
+                    'quantity' => (int) $line['quantity'],
+                    'unit_price' => (int) $line['unit_price'],
+                ],
+                $request->validated('lines'),
+            ),
+        ));
+
+        return new JsonResponse(['id' => $orderId], 201);
+    }
+
+    public function show(string $orderId, GetOrderDetails $query): JsonResponse
+    {
+        return new JsonResponse((array) $query($orderId));
+    }
+
+    public function shipment(string $orderId, GetShipmentForOrder $query): JsonResponse
+    {
+        return new JsonResponse((array) $query($orderId));
+    }
+
+    public function pay(string $orderId, PayOrderRequest $request, ConfirmOrderPaymentHandler $handler): JsonResponse
+    {
+        $handler(new ConfirmOrderPayment($orderId, $request->string('payment_reference')->value()));
+
+        return new JsonResponse(['status' => 'paid']);
+    }
+
+    public function cancel(string $orderId, CancelOrderRequest $request, CancelOrderHandler $handler): JsonResponse
+    {
+        $handler(new CancelOrder($orderId, $request->string('reason')->value()));
+
+        return new JsonResponse(['status' => 'cancelled']);
+    }
+}
