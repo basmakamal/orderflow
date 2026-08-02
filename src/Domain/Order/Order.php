@@ -19,26 +19,27 @@ final class Order
     use RecordsEvents;
 
     /**
-     * @param list<OrderLine> $lines
+     * @param  list<OrderLine>  $lines
      */
     private function __construct(
         public readonly OrderId $id,
         public readonly string $customerEmail,
+        public readonly ShippingAddress $shipTo,
         private readonly array $lines,
         private OrderStatus $status,
         public readonly \DateTimeImmutable $placedAt,
         private ?string $paymentReference = null,
         private ?string $trackingNumber = null,
         private ?string $cancellationReason = null,
-    ) {
-    }
+    ) {}
 
     /**
-     * @param list<OrderLine> $lines
+     * @param  list<OrderLine>  $lines
      */
     public static function place(
         OrderId $id,
         string $customerEmail,
+        ShippingAddress $shipTo,
         array $lines,
         \DateTimeImmutable $now,
     ): self {
@@ -47,7 +48,7 @@ final class Order
         }
 
         if (filter_var($customerEmail, FILTER_VALIDATE_EMAIL) === false) {
-            throw new \DomainException('Invalid customer email: "' . $customerEmail . '"');
+            throw new \DomainException('Invalid customer email: "'.$customerEmail.'"');
         }
 
         $currency = $lines[0]->unitPrice->currency;
@@ -58,7 +59,7 @@ final class Order
             }
         }
 
-        $order = new self($id, $customerEmail, $lines, OrderStatus::Placed, $now);
+        $order = new self($id, $customerEmail, $shipTo, $lines, OrderStatus::Placed, $now);
 
         $order->recordThat(new OrderPlaced(
             $id->value,
@@ -74,11 +75,12 @@ final class Order
     /**
      * Rehydrate from persistence without recording events.
      *
-     * @param list<OrderLine> $lines
+     * @param  list<OrderLine>  $lines
      */
     public static function reconstitute(
         OrderId $id,
         string $customerEmail,
+        ShippingAddress $shipTo,
         array $lines,
         OrderStatus $status,
         \DateTimeImmutable $placedAt,
@@ -89,6 +91,7 @@ final class Order
         return new self(
             $id,
             $customerEmail,
+            $shipTo,
             $lines,
             $status,
             $placedAt,
@@ -194,7 +197,7 @@ final class Order
 
     private function moveTo(OrderStatus $next): void
     {
-        if (!$this->status->canTransitionTo($next)) {
+        if (! $this->status->canTransitionTo($next)) {
             throw UnexpectedOrderState::transition($this->id, $this->status, $next);
         }
 

@@ -12,6 +12,7 @@ use Orderflow\Domain\Order\Order;
 use Orderflow\Domain\Order\OrderId;
 use Orderflow\Domain\Order\OrderLine;
 use Orderflow\Domain\Order\OrderStatus;
+use Orderflow\Domain\Order\ShippingAddress;
 use Orderflow\Domain\Shared\Money;
 use PHPUnit\Framework\TestCase;
 
@@ -54,21 +55,21 @@ final class OrderTest extends TestCase
     {
         $this->expectException(\DomainException::class);
 
-        Order::place(OrderId::generate(), 'a@b.com', [], $this->now);
+        Order::place(OrderId::generate(), 'a@b.com', $this->address(), [], $this->now);
     }
 
     public function test_rejects_invalid_email(): void
     {
         $this->expectException(\DomainException::class);
 
-        Order::place(OrderId::generate(), 'not-an-email', [$this->line('KB-100', 1, 100)], $this->now);
+        Order::place(OrderId::generate(), 'not-an-email', $this->address(), [$this->line('KB-100', 1, 100)], $this->now);
     }
 
     public function test_rejects_mixed_currency_lines(): void
     {
         $this->expectException(\DomainException::class);
 
-        Order::place(OrderId::generate(), 'a@b.com', [
+        Order::place(OrderId::generate(), 'a@b.com', $this->address(), [
             new OrderLine('KB-100', 1, Money::fromMinorUnits(100, 'SAR')),
             new OrderLine('MS-200', 1, Money::fromMinorUnits(100, 'USD')),
         ], $this->now);
@@ -153,10 +154,15 @@ final class OrderTest extends TestCase
 
     private function placedOrder(): Order
     {
-        return Order::place(OrderId::generate(), 'customer@example.com', [
+        return Order::place(OrderId::generate(), 'customer@example.com', $this->address(), [
             $this->line('KB-100', 2, 3000),
             $this->line('MS-200', 1, 5000),
         ], $this->now);
+    }
+
+    private function address(): ShippingAddress
+    {
+        return new ShippingAddress('King Fahd Rd', 'Riyadh', 'SA');
     }
 
     private function line(string $sku, int $quantity, int $unitPrice): OrderLine
