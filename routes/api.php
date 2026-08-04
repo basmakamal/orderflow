@@ -13,6 +13,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/auth/logout', [AuthController::class, 'logout']);
 
     Route::post('/orders', [OrderController::class, 'store']);
+    Route::get('/orders', [OrderController::class, 'index']);
     Route::get('/orders/{orderId}', [OrderController::class, 'show']);
     Route::get('/orders/{orderId}/shipment', [OrderController::class, 'shipment']);
     Route::post('/orders/{orderId}/pay', [OrderController::class, 'pay']);
