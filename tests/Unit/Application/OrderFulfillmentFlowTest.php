@@ -12,6 +12,7 @@ use Orderflow\Application\Order\CancelOrderHandler;
 use Orderflow\Application\Order\CompleteOrder;
 use Orderflow\Application\Order\ConfirmOrderPayment;
 use Orderflow\Application\Order\ConfirmOrderPaymentHandler;
+use Orderflow\Application\Order\Exception\OrderAccessDenied;
 use Orderflow\Application\Order\MarkOrderShipped;
 use Orderflow\Application\Order\PlaceOrder;
 use Orderflow\Application\Order\PlaceOrderHandler;
@@ -113,7 +114,7 @@ final class OrderFulfillmentFlowTest extends TestCase
         self::assertSame(OrderStatus::Confirmed, $this->orderStatus($orderId));
         self::assertSame(2, $this->stock->bySku('KB-100')->reserved());
 
-        ($this->confirmPayment)(new ConfirmOrderPayment($orderId, 'PAY-123'));
+        ($this->confirmPayment)(new ConfirmOrderPayment($orderId, 'PAY-123', '7'));
 
         $shipment = $this->shipments->byOrderId($orderId);
 
@@ -152,11 +153,22 @@ final class OrderFulfillmentFlowTest extends TestCase
 
         self::assertSame(4, $this->stock->bySku('KB-100')->reserved());
 
-        ($this->cancelOrder)(new CancelOrder($orderId, 'customer changed their mind'));
+        ($this->cancelOrder)(new CancelOrder($orderId, 'customer changed their mind', '7'));
 
         self::assertSame(OrderStatus::Cancelled, $this->orderStatus($orderId));
         self::assertSame(0, $this->stock->bySku('KB-100')->reserved());
         self::assertSame(10, $this->stock->bySku('KB-100')->available());
+    }
+
+    public function test_commands_from_another_user_are_rejected(): void
+    {
+        $this->stock->save(StockItem::register('KB-100', 10));
+
+        $orderId = $this->place(2);
+
+        $this->expectException(OrderAccessDenied::class);
+
+        ($this->confirmPayment)(new ConfirmOrderPayment($orderId, 'PAY-123', '99'));
     }
 
     public function test_cancelling_an_unconfirmed_order_touches_no_stock(): void

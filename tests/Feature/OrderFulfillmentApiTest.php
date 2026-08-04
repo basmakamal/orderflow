@@ -127,6 +127,24 @@ final class OrderFulfillmentApiTest extends TestCase
             ->assertUnprocessable();
     }
 
+    public function test_orders_are_invisible_to_other_users(): void
+    {
+        $this->signIn();
+        StockItemRecord::create(['sku' => 'KB-100', 'on_hand' => 10, 'reserved' => 0]);
+
+        $orderId = $this->postJson('/api/orders', $this->payload(quantity: 1))->json('id');
+
+        app('auth')->forgetGuards();
+        $this->signIn();
+
+        $this->getJson("/api/orders/{$orderId}")->assertForbidden();
+        $this->getJson("/api/orders/{$orderId}/shipment")->assertForbidden();
+        $this->postJson("/api/orders/{$orderId}/pay", ['payment_reference' => 'PAY-1'])->assertForbidden();
+        $this->postJson("/api/orders/{$orderId}/cancel", ['reason' => 'not mine'])->assertForbidden();
+
+        $this->assertDatabaseHas('orders', ['id' => $orderId, 'status' => 'confirmed']);
+    }
+
     private function signIn(): User
     {
         $user = User::factory()->create();

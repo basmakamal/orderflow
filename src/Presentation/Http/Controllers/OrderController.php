@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Orderflow\Presentation\Http\Controllers;
 
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Orderflow\Application\Order\CancelOrder;
 use Orderflow\Application\Order\CancelOrderHandler;
 use Orderflow\Application\Order\ConfirmOrderPayment;
@@ -21,12 +22,8 @@ final class OrderController
 {
     public function store(PlaceOrderRequest $request, PlaceOrderHandler $handler): JsonResponse
     {
-        $user = $request->user();
-
-        abort_if($user === null, 401);
-
         $orderId = $handler(new PlaceOrder(
-            (string) $user->getAuthIdentifier(),
+            $this->actingUserId($request),
             $request->string('customer_email')->value(),
             $request->string('address.line1')->value(),
             $request->string('address.city')->value(),
@@ -45,27 +42,44 @@ final class OrderController
         return new JsonResponse(['id' => $orderId], 201);
     }
 
-    public function show(string $orderId, GetOrderDetails $query): JsonResponse
+    public function show(string $orderId, Request $request, GetOrderDetails $query): JsonResponse
     {
-        return new JsonResponse((array) $query($orderId));
+        return new JsonResponse((array) $query($orderId, $this->actingUserId($request)));
     }
 
-    public function shipment(string $orderId, GetShipmentForOrder $query): JsonResponse
+    public function shipment(string $orderId, Request $request, GetShipmentForOrder $query): JsonResponse
     {
-        return new JsonResponse((array) $query($orderId));
+        return new JsonResponse((array) $query($orderId, $this->actingUserId($request)));
     }
 
     public function pay(string $orderId, PayOrderRequest $request, ConfirmOrderPaymentHandler $handler): JsonResponse
     {
-        $handler(new ConfirmOrderPayment($orderId, $request->string('payment_reference')->value()));
+        $handler(new ConfirmOrderPayment(
+            $orderId,
+            $request->string('payment_reference')->value(),
+            $this->actingUserId($request),
+        ));
 
         return new JsonResponse(['status' => 'paid']);
     }
 
     public function cancel(string $orderId, CancelOrderRequest $request, CancelOrderHandler $handler): JsonResponse
     {
-        $handler(new CancelOrder($orderId, $request->string('reason')->value()));
+        $handler(new CancelOrder(
+            $orderId,
+            $request->string('reason')->value(),
+            $this->actingUserId($request),
+        ));
 
         return new JsonResponse(['status' => 'cancelled']);
+    }
+
+    private function actingUserId(Request $request): string
+    {
+        $user = $request->user();
+
+        abort_if($user === null, 401);
+
+        return (string) $user->getAuthIdentifier();
     }
 }

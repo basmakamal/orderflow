@@ -23,6 +23,11 @@ final class CancelOrderHandler
     {
         $this->transaction->transactional(function () use ($command): void {
             $order = $this->orders->get(OrderId::fromString($command->orderId));
+
+            if ($order->placedBy !== $command->actingUserId) {
+                throw Exception\OrderAccessDenied::forOrder($command->orderId);
+            }
+
             $order->cancel($command->reason, $this->clock->now());
 
             $this->orders->save($order);

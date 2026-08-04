@@ -46,7 +46,7 @@ final class GetOrderDetailsTest extends TestCase
             [['sku' => 'KB-100', 'quantity' => 2, 'unit_price' => 3000]],
         ));
 
-        $details = ($this->query)($orderId);
+        $details = ($this->query)($orderId, '7');
 
         self::assertSame($orderId, $details->id);
         self::assertSame('placed', $details->status);
@@ -63,6 +63,6 @@ final class GetOrderDetailsTest extends TestCase
     {
         $this->expectException(OrderNotFound::class);
 
-        ($this->query)(OrderId::generate()->value);
+        ($this->query)(OrderId::generate()->value, '7');
     }
 }
