@@ -21,7 +21,12 @@ final class OrderController
 {
     public function store(PlaceOrderRequest $request, PlaceOrderHandler $handler): JsonResponse
     {
+        $user = $request->user();
+
+        abort_if($user === null, 401);
+
         $orderId = $handler(new PlaceOrder(
+            (string) $user->getAuthIdentifier(),
             $request->string('customer_email')->value(),
             $request->string('address.line1')->value(),
             $request->string('address.city')->value(),

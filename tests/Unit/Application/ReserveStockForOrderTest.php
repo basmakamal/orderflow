@@ -111,6 +111,7 @@ final class ReserveStockForOrderTest extends TestCase
     private function place(array $lines): string
     {
         return ($this->placeOrder)(new PlaceOrder(
+            '7',
             'customer@example.com',
             'King Fahd Rd',
             'Riyadh',

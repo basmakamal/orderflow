@@ -37,6 +37,7 @@ final class PlaceOrderHandler
         $order = Order::place(
             OrderId::generate(),
             $command->customerEmail,
+            $command->userId,
             new ShippingAddress($command->addressLine1, $command->city, $command->country),
             $lines,
             $this->clock->now(),

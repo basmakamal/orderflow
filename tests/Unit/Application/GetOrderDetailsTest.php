@@ -37,6 +37,7 @@ final class GetOrderDetailsTest extends TestCase
         );
 
         $orderId = $handler(new PlaceOrder(
+            '7',
             'customer@example.com',
             'King Fahd Rd',
             'Riyadh',

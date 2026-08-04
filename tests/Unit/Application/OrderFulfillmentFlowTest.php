@@ -170,6 +170,7 @@ final class OrderFulfillmentFlowTest extends TestCase
     private function place(int $quantity): string
     {
         return ($this->placeOrder)(new PlaceOrder(
+            '7',
             'customer@example.com',
             'King Fahd Rd',
             'Riyadh',

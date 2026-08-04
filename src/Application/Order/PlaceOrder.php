@@ -10,6 +10,7 @@ final class PlaceOrder
      * @param  list<array{sku: string, quantity: int, unit_price: int}>  $lines
      */
     public function __construct(
+        public readonly string $userId,
         public readonly string $customerEmail,
         public readonly string $addressLine1,
         public readonly string $city,

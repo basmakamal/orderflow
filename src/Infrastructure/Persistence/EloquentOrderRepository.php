@@ -27,6 +27,7 @@ final class EloquentOrderRepository implements OrderRepository
         return Order::reconstitute(
             $id,
             $record->customer_email,
+            (string) $record->user_id,
             new ShippingAddress($record->address_line1, $record->address_city, $record->address_country),
             array_values($record->lines->map(
                 fn ($line): OrderLine => new OrderLine(
@@ -50,6 +51,7 @@ final class EloquentOrderRepository implements OrderRepository
         $record = OrderRecord::updateOrCreate(
             ['id' => $order->id->value],
             [
+                'user_id' => (int) $order->placedBy,
                 'customer_email' => $order->customerEmail,
                 'status' => $order->status()->value,
                 'address_line1' => $order->shipTo->line1,
