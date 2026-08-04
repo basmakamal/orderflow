@@ -22,7 +22,11 @@ deptrac:
     - name: Framework
       collectors:
         - type: classLike
-          value: (Illuminate|Carbon|Symfony)\\.*
+          value: (Illuminate|Carbon|Symfony|Laravel)\\.*
+    - name: AppModels
+      collectors:
+        - type: classLike
+          value: App\\Models\\.*
 
   ruleset:
     Domain: ~
@@ -35,3 +39,4 @@ deptrac:
     Presentation:
       - Application
       - Framework
+      - AppModels

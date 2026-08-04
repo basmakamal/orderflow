@@ -1,8 +1,12 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Orderflow\Presentation\Http\Controllers\AuthController;
 use Orderflow\Presentation\Http\Controllers\OrderController;
 use Orderflow\Presentation\Http\Controllers\ShipmentController;
+
+Route::post('/auth/register', [AuthController::class, 'register']);
+Route::post('/auth/login', [AuthController::class, 'login']);
 
 Route::post('/orders', [OrderController::class, 'store']);
 Route::get('/orders/{orderId}', [OrderController::class, 'show']);
