@@ -10,6 +10,6 @@ final class OrderNotFound extends \RuntimeException
 {
     public static function withId(OrderId $id): self
     {
-        return new self('No order found with id ' . $id->value);
+        return new self('No order found with id '.$id->value);
     }
 }

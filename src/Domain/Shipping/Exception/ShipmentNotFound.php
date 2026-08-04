@@ -8,11 +8,11 @@ final class ShipmentNotFound extends \RuntimeException
 {
     public static function withId(string $id): self
     {
-        return new self('No shipment found with id ' . $id);
+        return new self('No shipment found with id '.$id);
     }
 
     public static function forOrder(string $orderId): self
     {
-        return new self('No shipment found for order ' . $orderId);
+        return new self('No shipment found for order '.$orderId);
     }
 }

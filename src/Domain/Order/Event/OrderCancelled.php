@@ -9,7 +9,7 @@ use Orderflow\Domain\Shared\DomainEvent;
 final class OrderCancelled implements DomainEvent
 {
     /**
-     * @param list<array{sku: string, quantity: int}> $lines
+     * @param  list<array{sku: string, quantity: int}>  $lines
      */
     public function __construct(
         public readonly string $orderId,
@@ -17,8 +17,7 @@ final class OrderCancelled implements DomainEvent
         public readonly array $lines,
         public readonly bool $stockWasReserved,
         private readonly \DateTimeImmutable $occurredAt,
-    ) {
-    }
+    ) {}
 
     public function aggregateId(): string
     {

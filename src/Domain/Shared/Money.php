@@ -15,7 +15,7 @@ final class Money
         }
 
         if (preg_match('/^[A-Z]{3}$/', $currency) !== 1) {
-            throw new \DomainException('Currency must be a 3-letter ISO code, got "' . $currency . '"');
+            throw new \DomainException('Currency must be a 3-letter ISO code, got "'.$currency.'"');
         }
     }
 

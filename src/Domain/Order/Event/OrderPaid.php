@@ -12,8 +12,7 @@ final class OrderPaid implements DomainEvent
         public readonly string $orderId,
         public readonly string $paymentReference,
         private readonly \DateTimeImmutable $occurredAt,
-    ) {
-    }
+    ) {}
 
     public function aggregateId(): string
     {

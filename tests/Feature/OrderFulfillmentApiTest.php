@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
 use Orderflow\Infrastructure\Persistence\Eloquent\StockItemRecord;
 use Tests\TestCase;
 
@@ -12,8 +14,18 @@ final class OrderFulfillmentApiTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_anonymous_requests_are_rejected(): void
+    {
+        $this->getJson('/api/orders/00000000-0000-4000-8000-000000000000')
+            ->assertUnauthorized();
+
+        $this->postJson('/api/orders', $this->payload(quantity: 1))
+            ->assertUnauthorized();
+    }
+
     public function test_full_lifecycle_over_http(): void
     {
+        $this->signIn();
         StockItemRecord::create(['sku' => 'KB-100', 'on_hand' => 10, 'reserved' => 0]);
 
         $orderId = $this->postJson('/api/orders', $this->payload(quantity: 2))
@@ -54,6 +66,7 @@ final class OrderFulfillmentApiTest extends TestCase
 
     public function test_insufficient_stock_cancels_the_order_automatically(): void
     {
+        $this->signIn();
         StockItemRecord::create(['sku' => 'KB-100', 'on_hand' => 1, 'reserved' => 0]);
 
         $orderId = $this->postJson('/api/orders', $this->payload(quantity: 5))
@@ -68,6 +81,7 @@ final class OrderFulfillmentApiTest extends TestCase
 
     public function test_cancelling_a_confirmed_order_returns_its_reservation(): void
     {
+        $this->signIn();
         StockItemRecord::create(['sku' => 'KB-100', 'on_hand' => 10, 'reserved' => 0]);
 
         $orderId = $this->postJson('/api/orders', $this->payload(quantity: 4))->json('id');
@@ -86,6 +100,7 @@ final class OrderFulfillmentApiTest extends TestCase
 
     public function test_rejects_invalid_payloads(): void
     {
+        $this->signIn();
         $this->postJson('/api/orders', ['customer_email' => 'nope'])
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['customer_email', 'address.line1', 'currency', 'lines']);
@@ -93,12 +108,14 @@ final class OrderFulfillmentApiTest extends TestCase
 
     public function test_unknown_order_returns_404(): void
     {
+        $this->signIn();
         $this->getJson('/api/orders/00000000-0000-4000-8000-000000000000')
             ->assertNotFound();
     }
 
     public function test_illegal_state_transition_returns_422(): void
     {
+        $this->signIn();
         StockItemRecord::create(['sku' => 'KB-100', 'on_hand' => 10, 'reserved' => 0]);
 
         $orderId = $this->postJson('/api/orders', $this->payload(quantity: 1))->json('id');
@@ -106,6 +123,11 @@ final class OrderFulfillmentApiTest extends TestCase
         $this->postJson("/api/orders/{$orderId}/pay", ['payment_reference' => 'PAY-1'])->assertOk();
         $this->postJson("/api/orders/{$orderId}/pay", ['payment_reference' => 'PAY-2'])
             ->assertUnprocessable();
+    }
+
+    private function signIn(): void
+    {
+        Sanctum::actingAs(User::factory()->create());
     }
 
     private function payload(int $quantity): array

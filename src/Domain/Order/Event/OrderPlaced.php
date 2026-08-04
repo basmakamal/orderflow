@@ -9,7 +9,7 @@ use Orderflow\Domain\Shared\DomainEvent;
 final class OrderPlaced implements DomainEvent
 {
     /**
-     * @param list<array{sku: string, quantity: int}> $lines
+     * @param  list<array{sku: string, quantity: int}>  $lines
      */
     public function __construct(
         public readonly string $orderId,
@@ -17,8 +17,7 @@ final class OrderPlaced implements DomainEvent
         public readonly int $totalAmount,
         public readonly string $currency,
         private readonly \DateTimeImmutable $occurredAt,
-    ) {
-    }
+    ) {}
 
     public function aggregateId(): string
     {

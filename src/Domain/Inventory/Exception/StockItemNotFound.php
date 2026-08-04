@@ -8,6 +8,6 @@ final class StockItemNotFound extends \RuntimeException
 {
     public static function forSku(string $sku): self
     {
-        return new self('No stock item registered for SKU "' . $sku . '"');
+        return new self('No stock item registered for SKU "'.$sku.'"');
     }
 }
