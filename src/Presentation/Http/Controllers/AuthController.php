@@ -6,7 +6,9 @@ namespace Orderflow\Presentation\Http\Controllers;
 
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Laravel\Sanctum\PersonalAccessToken;
 use Orderflow\Presentation\Http\Requests\LoginRequest;
 use Orderflow\Presentation\Http\Requests\RegisterRequest;
 
@@ -36,5 +38,29 @@ final class AuthController
         return new JsonResponse([
             'token' => $user->createToken('api')->plainTextToken,
         ]);
+    }
+
+    public function me(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        abort_if($user === null, 401);
+
+        return new JsonResponse([
+            'id' => $user->id,
+            'name' => $user->name,
+            'email' => $user->email,
+        ]);
+    }
+
+    public function logout(Request $request): JsonResponse
+    {
+        $token = $request->user()?->currentAccessToken();
+
+        if ($token instanceof PersonalAccessToken) {
+            $token->delete();
+        }
+
+        return new JsonResponse(['status' => 'logged out']);
     }
 }
