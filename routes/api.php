@@ -11,13 +11,13 @@ Route::post('/auth/login', [AuthController::class, 'login']);
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/auth/me', [AuthController::class, 'me']);
     Route::post('/auth/logout', [AuthController::class, 'logout']);
+
+    Route::post('/orders', [OrderController::class, 'store']);
+    Route::get('/orders/{orderId}', [OrderController::class, 'show']);
+    Route::get('/orders/{orderId}/shipment', [OrderController::class, 'shipment']);
+    Route::post('/orders/{orderId}/pay', [OrderController::class, 'pay']);
+    Route::post('/orders/{orderId}/cancel', [OrderController::class, 'cancel']);
+
+    Route::post('/shipments/{shipmentId}/dispatch', [ShipmentController::class, 'dispatch']);
+    Route::post('/shipments/{shipmentId}/deliver', [ShipmentController::class, 'deliver']);
 });
-
-Route::post('/orders', [OrderController::class, 'store']);
-Route::get('/orders/{orderId}', [OrderController::class, 'show']);
-Route::get('/orders/{orderId}/shipment', [OrderController::class, 'shipment']);
-Route::post('/orders/{orderId}/pay', [OrderController::class, 'pay']);
-Route::post('/orders/{orderId}/cancel', [OrderController::class, 'cancel']);
-
-Route::post('/shipments/{shipmentId}/dispatch', [ShipmentController::class, 'dispatch']);
-Route::post('/shipments/{shipmentId}/deliver', [ShipmentController::class, 'deliver']);
