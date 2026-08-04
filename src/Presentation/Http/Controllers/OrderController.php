@@ -27,14 +27,14 @@ final class OrderController
             $request->string('address.city')->value(),
             $request->string('address.country')->upper()->value(),
             $request->string('currency')->upper()->value(),
-            array_map(
+            array_values(array_map(
                 static fn (array $line): array => [
                     'sku' => (string) $line['sku'],
                     'quantity' => (int) $line['quantity'],
                     'unit_price' => (int) $line['unit_price'],
                 ],
                 $request->validated('lines'),
-            ),
+            )),
         ));
 
         return new JsonResponse(['id' => $orderId], 201);

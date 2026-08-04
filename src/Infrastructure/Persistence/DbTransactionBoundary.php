@@ -15,6 +15,6 @@ final class DbTransactionBoundary implements TransactionBoundary
 
     public function transactional(callable $operation): mixed
     {
-        return $this->connection->transaction($operation);
+        return $this->connection->transaction(\Closure::fromCallable($operation));
     }
 }

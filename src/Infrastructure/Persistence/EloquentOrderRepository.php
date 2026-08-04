@@ -28,13 +28,13 @@ final class EloquentOrderRepository implements OrderRepository
             $id,
             $record->customer_email,
             new ShippingAddress($record->address_line1, $record->address_city, $record->address_country),
-            $record->lines->map(
+            array_values($record->lines->map(
                 fn ($line): OrderLine => new OrderLine(
                     $line->sku,
-                    (int) $line->quantity,
-                    Money::fromMinorUnits((int) $line->unit_price, $record->currency),
+                    $line->quantity,
+                    Money::fromMinorUnits($line->unit_price, $record->currency),
                 ),
-            )->values()->all(),
+            )->all()),
             OrderStatus::from($record->status),
             \DateTimeImmutable::createFromInterface($record->placed_at),
             $record->payment_reference,
