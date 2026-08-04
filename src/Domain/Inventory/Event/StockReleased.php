@@ -13,8 +13,7 @@ final class StockReleased implements DomainEvent
         public readonly int $quantity,
         public readonly string $orderId,
         private readonly \DateTimeImmutable $occurredAt,
-    ) {
-    }
+    ) {}
 
     public function aggregateId(): string
     {

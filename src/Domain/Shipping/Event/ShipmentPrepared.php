@@ -12,8 +12,7 @@ final class ShipmentPrepared implements DomainEvent
         public readonly string $shipmentId,
         public readonly string $orderId,
         private readonly \DateTimeImmutable $occurredAt,
-    ) {
-    }
+    ) {}
 
     public function aggregateId(): string
     {

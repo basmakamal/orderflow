@@ -13,8 +13,7 @@ final class ShipmentDispatched implements DomainEvent
         public readonly string $orderId,
         public readonly string $trackingNumber,
         private readonly \DateTimeImmutable $occurredAt,
-    ) {
-    }
+    ) {}
 
     public function aggregateId(): string
     {

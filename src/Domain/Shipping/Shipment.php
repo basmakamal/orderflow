@@ -20,8 +20,7 @@ final class Shipment
         public readonly DeliveryAddress $address,
         private ShipmentStatus $status,
         private ?string $trackingNumber = null,
-    ) {
-    }
+    ) {}
 
     public static function prepare(
         ShipmentId $id,
@@ -74,7 +73,7 @@ final class Shipment
 
     private function moveTo(ShipmentStatus $next): void
     {
-        if (!$this->status->canTransitionTo($next)) {
+        if (! $this->status->canTransitionTo($next)) {
             throw UnexpectedShipmentState::transition($this->id, $this->status, $next);
         }
 

@@ -18,7 +18,7 @@ final class OrderLine
         }
 
         if ($quantity < 1) {
-            throw new \DomainException('Order line quantity must be at least 1, got ' . $quantity);
+            throw new \DomainException('Order line quantity must be at least 1, got '.$quantity);
         }
     }
 

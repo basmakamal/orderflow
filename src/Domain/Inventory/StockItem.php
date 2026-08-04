@@ -18,8 +18,7 @@ final class StockItem
         public readonly string $sku,
         private int $onHand,
         private int $reserved,
-    ) {
-    }
+    ) {}
 
     public static function register(string $sku, int $initialQuantity): self
     {
@@ -110,7 +109,7 @@ final class StockItem
     private function assertPositive(int $quantity): void
     {
         if ($quantity < 1) {
-            throw new \DomainException('Quantity must be at least 1, got ' . $quantity);
+            throw new \DomainException('Quantity must be at least 1, got '.$quantity);
         }
     }
 }

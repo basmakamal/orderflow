@@ -11,8 +11,7 @@ final class OrderConfirmed implements DomainEvent
     public function __construct(
         public readonly string $orderId,
         private readonly \DateTimeImmutable $occurredAt,
-    ) {
-    }
+    ) {}
 
     public function aggregateId(): string
     {

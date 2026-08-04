@@ -6,6 +6,4 @@ namespace Orderflow\Domain\Order;
 
 use Orderflow\Domain\Shared\Identifier;
 
-final class OrderId extends Identifier
-{
-}
+final class OrderId extends Identifier {}

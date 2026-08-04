@@ -13,12 +13,12 @@ final class DeliveryAddress
     ) {
         foreach (['line1' => $line1, 'city' => $city] as $field => $value) {
             if (trim($value) === '') {
-                throw new \DomainException('Address ' . $field . ' cannot be empty');
+                throw new \DomainException('Address '.$field.' cannot be empty');
             }
         }
 
         if (preg_match('/^[A-Z]{2}$/', $country) !== 1) {
-            throw new \DomainException('Country must be a 2-letter ISO code, got "' . $country . '"');
+            throw new \DomainException('Country must be a 2-letter ISO code, got "'.$country.'"');
         }
     }
 }
