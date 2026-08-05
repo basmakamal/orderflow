@@ -16,6 +16,8 @@ use Orderflow\Application\Order\Exception\OrderAccessDenied;
 use Orderflow\Application\Order\MarkOrderShipped;
 use Orderflow\Application\Order\PlaceOrder;
 use Orderflow\Application\Order\PlaceOrderHandler;
+use Orderflow\Application\Order\Timeline\RecordOrderStatusChange;
+use Orderflow\Application\Order\Timeline\TimelineEntry;
 use Orderflow\Application\Shipping\DispatchShipment;
 use Orderflow\Application\Shipping\DispatchShipmentHandler;
 use Orderflow\Application\Shipping\MarkShipmentDelivered;
@@ -24,8 +26,11 @@ use Orderflow\Application\Shipping\PrepareShipmentForOrder;
 use Orderflow\Domain\Inventory\Event\StockReleased;
 use Orderflow\Domain\Inventory\StockItem;
 use Orderflow\Domain\Order\Event\OrderCancelled;
+use Orderflow\Domain\Order\Event\OrderCompleted;
+use Orderflow\Domain\Order\Event\OrderConfirmed;
 use Orderflow\Domain\Order\Event\OrderPaid;
 use Orderflow\Domain\Order\Event\OrderPlaced;
+use Orderflow\Domain\Order\Event\OrderShipped;
 use Orderflow\Domain\Order\OrderId;
 use Orderflow\Domain\Order\OrderStatus;
 use Orderflow\Domain\Shipping\Event\ShipmentDelivered;
@@ -35,6 +40,7 @@ use PHPUnit\Framework\TestCase;
 use Tests\Support\FixedClock;
 use Tests\Support\InMemoryOrderRepository;
 use Tests\Support\InMemoryShipmentRepository;
+use Tests\Support\InMemoryStatusLog;
 use Tests\Support\InMemoryStockRepository;
 use Tests\Support\NoTransaction;
 use Tests\Support\RoutingEventBus;
@@ -64,6 +70,8 @@ final class OrderFulfillmentFlowTest extends TestCase
 
     private MarkShipmentDeliveredHandler $markDelivered;
 
+    private InMemoryStatusLog $statusLog;
+
     protected function setUp(): void
     {
         $this->orders = new InMemoryOrderRepository;
@@ -72,6 +80,23 @@ final class OrderFulfillmentFlowTest extends TestCase
         $this->bus = new RoutingEventBus;
         $clock = new FixedClock;
         $tx = new NoTransaction;
+
+        $this->statusLog = new InMemoryStatusLog;
+        $recorder = new RecordOrderStatusChange($this->statusLog);
+
+        // Subscribed first, matching the provider: projections before
+        // process managers, or the depth-first dispatch logs cascaded
+        // statuses ahead of their cause.
+        foreach ([
+            OrderPlaced::class,
+            OrderConfirmed::class,
+            OrderPaid::class,
+            OrderShipped::class,
+            OrderCompleted::class,
+            OrderCancelled::class,
+        ] as $event) {
+            $this->bus->subscribe($event, $recorder);
+        }
 
         $this->bus->subscribe(
             OrderPlaced::class,
@@ -132,6 +157,29 @@ final class OrderFulfillmentFlowTest extends TestCase
 
         self::assertSame(OrderStatus::Completed, $this->orderStatus($orderId));
         self::assertSame(ShipmentStatus::Delivered, $this->shipments->byOrderId($orderId)->status());
+
+        self::assertSame(
+            ['placed', 'confirmed', 'paid', 'shipped', 'completed'],
+            array_map(
+                static fn (TimelineEntry $entry): string => $entry->status,
+                $this->statusLog->entriesFor($orderId),
+            ),
+        );
+    }
+
+    public function test_the_timeline_captures_cancellation_details(): void
+    {
+        $this->stock->save(StockItem::register('KB-100', 1));
+
+        $orderId = $this->place(5);
+
+        $entries = $this->statusLog->entriesFor($orderId);
+
+        self::assertSame(['placed', 'cancelled'], array_map(
+            static fn (TimelineEntry $entry): string => $entry->status,
+            $entries,
+        ));
+        self::assertStringContainsString('KB-100', (string) $entries[1]->detail);
     }
 
     public function test_insufficient_stock_cancels_immediately(): void
