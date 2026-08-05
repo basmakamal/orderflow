@@ -7,6 +7,7 @@ namespace Tests\Unit\Application;
 use Orderflow\Application\Inventory\CommitStockForOrder;
 use Orderflow\Application\Inventory\ReleaseStockForOrder;
 use Orderflow\Application\Inventory\ReserveStockForOrder;
+use Orderflow\Application\Notification\NotifyOwnerOfOrderStatus;
 use Orderflow\Application\Order\CancelOrder;
 use Orderflow\Application\Order\CancelOrderHandler;
 use Orderflow\Application\Order\CompleteOrder;
@@ -37,6 +38,7 @@ use Orderflow\Domain\Shipping\Event\ShipmentDelivered;
 use Orderflow\Domain\Shipping\Event\ShipmentDispatched;
 use Orderflow\Domain\Shipping\ShipmentStatus;
 use PHPUnit\Framework\TestCase;
+use Tests\Support\CollectingNotifier;
 use Tests\Support\FixedClock;
 use Tests\Support\InMemoryOrderRepository;
 use Tests\Support\InMemoryShipmentRepository;
@@ -71,6 +73,8 @@ final class OrderFulfillmentFlowTest extends TestCase
     private MarkShipmentDeliveredHandler $markDelivered;
 
     private InMemoryStatusLog $statusLog;
+
+    private CollectingNotifier $notifier;
 
     protected function setUp(): void
     {
@@ -123,6 +127,11 @@ final class OrderFulfillmentFlowTest extends TestCase
             new ReleaseStockForOrder($this->stock, $this->bus, $clock, $tx),
         );
 
+        $this->notifier = new CollectingNotifier;
+        $notify = new NotifyOwnerOfOrderStatus($this->orders, $this->notifier);
+        $this->bus->subscribe(OrderShipped::class, $notify);
+        $this->bus->subscribe(OrderCancelled::class, $notify);
+
         $this->placeOrder = new PlaceOrderHandler($this->orders, $this->bus, $clock, $tx);
         $this->confirmPayment = new ConfirmOrderPaymentHandler($this->orders, $this->bus, $clock, $tx);
         $this->cancelOrder = new CancelOrderHandler($this->orders, $this->bus, $clock, $tx);
@@ -165,6 +174,23 @@ final class OrderFulfillmentFlowTest extends TestCase
                 $this->statusLog->entriesFor($orderId),
             ),
         );
+
+        self::assertCount(1, $this->notifier->sent);
+        self::assertSame('order_shipped', $this->notifier->sent[0]['kind']);
+        self::assertSame('7', $this->notifier->sent[0]['user_id']);
+        self::assertSame('TRACK-9', $this->notifier->sent[0]['detail']);
+    }
+
+    public function test_auto_cancellation_notifies_the_owner(): void
+    {
+        $this->stock->save(StockItem::register('KB-100', 1));
+
+        $orderId = $this->place(5);
+
+        self::assertCount(1, $this->notifier->sent);
+        self::assertSame('order_cancelled', $this->notifier->sent[0]['kind']);
+        self::assertSame($orderId, $this->notifier->sent[0]['order_id']);
+        self::assertStringContainsString('KB-100', $this->notifier->sent[0]['detail']);
     }
 
     public function test_the_timeline_captures_cancellation_details(): void

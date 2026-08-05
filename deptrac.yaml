@@ -36,6 +36,7 @@ deptrac:
       - Domain
       - Application
       - Framework
+      - AppModels
     Presentation:
       - Application
       - Framework
