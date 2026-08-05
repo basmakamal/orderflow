@@ -13,8 +13,10 @@ use Orderflow\Application\Order\ConfirmOrderPaymentHandler;
 use Orderflow\Application\Order\PlaceOrder;
 use Orderflow\Application\Order\PlaceOrderHandler;
 use Orderflow\Application\Order\Query\GetOrderDetails;
+use Orderflow\Application\Order\Query\GetOrderTimeline;
 use Orderflow\Application\Order\Query\ListMyOrders;
 use Orderflow\Application\Order\Query\OrderSummary;
+use Orderflow\Application\Order\Timeline\TimelineEntry;
 use Orderflow\Application\Shipping\Query\GetShipmentForOrder;
 use Orderflow\Presentation\Http\Requests\CancelOrderRequest;
 use Orderflow\Presentation\Http\Requests\ListOrdersRequest;
@@ -70,6 +72,16 @@ final class OrderController
     public function show(string $orderId, Request $request, GetOrderDetails $query): JsonResponse
     {
         return new JsonResponse((array) $query($orderId, $this->actingUserId($request)));
+    }
+
+    public function timeline(string $orderId, Request $request, GetOrderTimeline $query): JsonResponse
+    {
+        return new JsonResponse([
+            'data' => array_map(
+                static fn (TimelineEntry $entry): array => $entry->toArray(),
+                $query($orderId, $this->actingUserId($request)),
+            ),
+        ]);
     }
 
     public function shipment(string $orderId, Request $request, GetShipmentForOrder $query): JsonResponse
