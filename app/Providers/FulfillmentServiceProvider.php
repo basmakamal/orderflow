@@ -5,6 +5,7 @@ namespace App\Providers;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Support\ServiceProvider;
 use Orderflow\Application\Inventory\CommitStockForOrder;
+use Orderflow\Application\Inventory\Query\ListStockLevels;
 use Orderflow\Application\Inventory\ReleaseStockForOrder;
 use Orderflow\Application\Inventory\ReserveStockForOrder;
 use Orderflow\Application\Order\CompleteOrder;
@@ -33,6 +34,7 @@ use Orderflow\Infrastructure\Persistence\EloquentOrderList;
 use Orderflow\Infrastructure\Persistence\EloquentOrderRepository;
 use Orderflow\Infrastructure\Persistence\EloquentOrderStatusLog;
 use Orderflow\Infrastructure\Persistence\EloquentShipmentRepository;
+use Orderflow\Infrastructure\Persistence\EloquentStockLevels;
 use Orderflow\Infrastructure\Persistence\EloquentStockRepository;
 use Orderflow\Infrastructure\Time\SystemClock;
 
@@ -45,6 +47,7 @@ class FulfillmentServiceProvider extends ServiceProvider
         $this->app->bind(ShipmentRepository::class, EloquentShipmentRepository::class);
         $this->app->bind(ListMyOrders::class, EloquentOrderList::class);
         $this->app->bind(OrderStatusLog::class, EloquentOrderStatusLog::class);
+        $this->app->bind(ListStockLevels::class, EloquentStockLevels::class);
         $this->app->bind(EventBus::class, LaravelEventBus::class);
         $this->app->bind(Clock::class, SystemClock::class);
         $this->app->bind(TransactionBoundary::class, DbTransactionBoundary::class);

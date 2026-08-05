@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use Orderflow\Presentation\Http\Controllers\AuthController;
 use Orderflow\Presentation\Http\Controllers\OrderController;
 use Orderflow\Presentation\Http\Controllers\ShipmentController;
+use Orderflow\Presentation\Http\Controllers\StockController;
 
 Route::post('/auth/register', [AuthController::class, 'register']);
 Route::post('/auth/login', [AuthController::class, 'login']);
@@ -22,4 +23,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::post('/shipments/{shipmentId}/dispatch', [ShipmentController::class, 'dispatch']);
     Route::post('/shipments/{shipmentId}/deliver', [ShipmentController::class, 'deliver']);
+
+    Route::get('/stock', [StockController::class, 'index']);
+    Route::get('/stock/{sku}', [StockController::class, 'show']);
 });
