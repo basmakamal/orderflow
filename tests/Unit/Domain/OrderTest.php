@@ -55,21 +55,21 @@ final class OrderTest extends TestCase
     {
         $this->expectException(\DomainException::class);
 
-        Order::place(OrderId::generate(), 'a@b.com', $this->address(), [], $this->now);
+        Order::place(OrderId::generate(), 'a@b.com', '7', $this->address(), [], $this->now);
     }
 
     public function test_rejects_invalid_email(): void
     {
         $this->expectException(\DomainException::class);
 
-        Order::place(OrderId::generate(), 'not-an-email', $this->address(), [$this->line('KB-100', 1, 100)], $this->now);
+        Order::place(OrderId::generate(), 'not-an-email', '7', $this->address(), [$this->line('KB-100', 1, 100)], $this->now);
     }
 
     public function test_rejects_mixed_currency_lines(): void
     {
         $this->expectException(\DomainException::class);
 
-        Order::place(OrderId::generate(), 'a@b.com', $this->address(), [
+        Order::place(OrderId::generate(), 'a@b.com', '7', $this->address(), [
             new OrderLine('KB-100', 1, Money::fromMinorUnits(100, 'SAR')),
             new OrderLine('MS-200', 1, Money::fromMinorUnits(100, 'USD')),
         ], $this->now);
@@ -152,9 +152,21 @@ final class OrderTest extends TestCase
         self::assertSame('PAY-777', $events[0]->paymentReference);
     }
 
+    public function test_rejects_blank_placed_by(): void
+    {
+        $this->expectException(\DomainException::class);
+
+        Order::place(OrderId::generate(), 'a@b.com', '  ', $this->address(), [$this->line('KB-100', 1, 100)], $this->now);
+    }
+
+    public function test_remembers_who_placed_it(): void
+    {
+        self::assertSame('7', $this->placedOrder()->placedBy);
+    }
+
     private function placedOrder(): Order
     {
-        return Order::place(OrderId::generate(), 'customer@example.com', $this->address(), [
+        return Order::place(OrderId::generate(), 'customer@example.com', '7', $this->address(), [
             $this->line('KB-100', 2, 3000),
             $this->line('MS-200', 1, 5000),
         ], $this->now);

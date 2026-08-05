@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * @property string $id
+ * @property int $user_id
  * @property string $customer_email
  * @property string $status
  * @property string $address_line1

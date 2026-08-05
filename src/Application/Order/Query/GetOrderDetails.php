@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Orderflow\Application\Order\Query;
 
+use Orderflow\Application\Order\Exception\OrderAccessDenied;
 use Orderflow\Domain\Order\OrderId;
 use Orderflow\Domain\Order\OrderLine;
 use Orderflow\Domain\Order\OrderRepository;
@@ -14,9 +15,13 @@ final class GetOrderDetails
         private readonly OrderRepository $orders,
     ) {}
 
-    public function __invoke(string $orderId): OrderDetails
+    public function __invoke(string $orderId, string $actingUserId): OrderDetails
     {
         $order = $this->orders->get(OrderId::fromString($orderId));
+
+        if ($order->placedBy !== $actingUserId) {
+            throw OrderAccessDenied::forOrder($orderId);
+        }
 
         return new OrderDetails(
             $order->id->value,

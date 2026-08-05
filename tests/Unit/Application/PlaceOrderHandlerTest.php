@@ -56,6 +56,7 @@ final class PlaceOrderHandlerTest extends TestCase
         $this->expectException(\DomainException::class);
 
         ($this->handler)(new PlaceOrder(
+            '7',
             'customer@example.com',
             'King Fahd Rd',
             'Riyadh',
@@ -68,6 +69,7 @@ final class PlaceOrderHandlerTest extends TestCase
     private function command(): PlaceOrder
     {
         return new PlaceOrder(
+            '7',
             'customer@example.com',
             'King Fahd Rd',
             'Riyadh',

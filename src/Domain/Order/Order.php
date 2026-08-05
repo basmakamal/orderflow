@@ -24,6 +24,7 @@ final class Order
     private function __construct(
         public readonly OrderId $id,
         public readonly string $customerEmail,
+        public readonly string $placedBy,
         public readonly ShippingAddress $shipTo,
         private readonly array $lines,
         private OrderStatus $status,
@@ -39,12 +40,17 @@ final class Order
     public static function place(
         OrderId $id,
         string $customerEmail,
+        string $placedBy,
         ShippingAddress $shipTo,
         array $lines,
         \DateTimeImmutable $now,
     ): self {
         if ($lines === []) {
             throw new \DomainException('An order needs at least one line');
+        }
+
+        if (trim($placedBy) === '') {
+            throw new \DomainException('An order needs the identity of who placed it');
         }
 
         if (filter_var($customerEmail, FILTER_VALIDATE_EMAIL) === false) {
@@ -59,7 +65,7 @@ final class Order
             }
         }
 
-        $order = new self($id, $customerEmail, $shipTo, $lines, OrderStatus::Placed, $now);
+        $order = new self($id, $customerEmail, $placedBy, $shipTo, $lines, OrderStatus::Placed, $now);
 
         $order->recordThat(new OrderPlaced(
             $id->value,
@@ -80,6 +86,7 @@ final class Order
     public static function reconstitute(
         OrderId $id,
         string $customerEmail,
+        string $placedBy,
         ShippingAddress $shipTo,
         array $lines,
         OrderStatus $status,
@@ -91,6 +98,7 @@ final class Order
         return new self(
             $id,
             $customerEmail,
+            $placedBy,
             $shipTo,
             $lines,
             $status,
