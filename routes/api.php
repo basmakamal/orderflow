@@ -29,4 +29,6 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/stock/{sku}', [StockController::class, 'show']);
 
     Route::get('/dashboard/orders', [DashboardController::class, 'orders']);
+    Route::get('/dashboard/revenue', [DashboardController::class, 'revenue']);
+    Route::get('/dashboard/low-stock', [DashboardController::class, 'lowStock']);
 });
