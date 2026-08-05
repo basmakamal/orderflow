@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use Orderflow\Presentation\Http\Controllers\AuthController;
+use Orderflow\Presentation\Http\Controllers\DashboardController;
 use Orderflow\Presentation\Http\Controllers\OrderController;
 use Orderflow\Presentation\Http\Controllers\ShipmentController;
 use Orderflow\Presentation\Http\Controllers\StockController;
@@ -26,4 +27,6 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::get('/stock', [StockController::class, 'index']);
     Route::get('/stock/{sku}', [StockController::class, 'show']);
+
+    Route::get('/dashboard/orders', [DashboardController::class, 'orders']);
 });
