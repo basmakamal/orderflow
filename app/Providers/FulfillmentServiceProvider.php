@@ -4,10 +4,13 @@ namespace App\Providers;
 
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Support\ServiceProvider;
+use Orderflow\Application\Dashboard\Dashboard;
 use Orderflow\Application\Inventory\CommitStockForOrder;
 use Orderflow\Application\Inventory\Query\ListStockLevels;
 use Orderflow\Application\Inventory\ReleaseStockForOrder;
 use Orderflow\Application\Inventory\ReserveStockForOrder;
+use Orderflow\Application\Notification\CustomerNotifier;
+use Orderflow\Application\Notification\NotifyOwnerOfOrderStatus;
 use Orderflow\Application\Order\CompleteOrder;
 use Orderflow\Application\Order\MarkOrderShipped;
 use Orderflow\Application\Order\Query\ListMyOrders;
@@ -29,7 +32,9 @@ use Orderflow\Domain\Shipping\Event\ShipmentDelivered;
 use Orderflow\Domain\Shipping\Event\ShipmentDispatched;
 use Orderflow\Domain\Shipping\ShipmentRepository;
 use Orderflow\Infrastructure\Bus\LaravelEventBus;
+use Orderflow\Infrastructure\Notifications\LaravelCustomerNotifier;
 use Orderflow\Infrastructure\Persistence\DbTransactionBoundary;
+use Orderflow\Infrastructure\Persistence\EloquentDashboard;
 use Orderflow\Infrastructure\Persistence\EloquentOrderList;
 use Orderflow\Infrastructure\Persistence\EloquentOrderRepository;
 use Orderflow\Infrastructure\Persistence\EloquentOrderStatusLog;
@@ -48,9 +53,11 @@ class FulfillmentServiceProvider extends ServiceProvider
         $this->app->bind(ListMyOrders::class, EloquentOrderList::class);
         $this->app->bind(OrderStatusLog::class, EloquentOrderStatusLog::class);
         $this->app->bind(ListStockLevels::class, EloquentStockLevels::class);
+        $this->app->bind(Dashboard::class, EloquentDashboard::class);
         $this->app->bind(EventBus::class, LaravelEventBus::class);
         $this->app->bind(Clock::class, SystemClock::class);
         $this->app->bind(TransactionBoundary::class, DbTransactionBoundary::class);
+        $this->app->bind(CustomerNotifier::class, LaravelCustomerNotifier::class);
     }
 
     public function boot(Dispatcher $events): void
@@ -76,5 +83,8 @@ class FulfillmentServiceProvider extends ServiceProvider
         $events->listen(ShipmentDispatched::class, MarkOrderShipped::class);
         $events->listen(ShipmentDispatched::class, CommitStockForOrder::class);
         $events->listen(ShipmentDelivered::class, CompleteOrder::class);
+
+        $events->listen(OrderShipped::class, NotifyOwnerOfOrderStatus::class);
+        $events->listen(OrderCancelled::class, NotifyOwnerOfOrderStatus::class);
     }
 }
