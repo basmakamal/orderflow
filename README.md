@@ -174,12 +174,26 @@ user who placed them: another user's order id returns 403, never a leak of its c
 
 ## Running it
 
+Locally, on SQLite:
+
 ```bash
 composer install
 cp .env.example .env && php artisan key:generate
 touch database/database.sqlite && php artisan migrate --seed
 php artisan serve
 ```
+
+With Docker, on MySQL:
+
+```bash
+cp .env.example .env && php artisan key:generate   # compose reads APP_KEY from .env
+docker compose up -d --build
+docker compose exec app php artisan migrate --seed
+```
+
+The API is then on `http://localhost:8080`. The images are self-contained
+rather than bind-mounting the source: php-fpm ships the application, nginx
+ships `public/`, and neither serves anything the build did not produce.
 
 ```bash
 composer check   # pint + phpstan + deptrac + phpunit
