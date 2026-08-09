@@ -55,3 +55,11 @@ jobs:
       - run: cp .env.example .env
       - run: php artisan key:generate
       - run: vendor/bin/phpunit
+
+  # The Dockerfiles are part of the deliverable, so a build that breaks should
+  # fail the pipeline rather than the first person who tries to run the stack.
+  images:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker compose build
